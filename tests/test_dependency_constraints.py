@@ -21,4 +21,5 @@ def test_flask_dependency_excludes_the_audited_affected_version() -> None:
     flask = _requirement_for("Flask").specifier
 
     assert not flask.contains("3.0.3")
+    assert not flask.contains("3.1.2")
     assert flask.contains("3.1.3")
