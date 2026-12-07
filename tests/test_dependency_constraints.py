@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from packaging.requirements import Requirement
+from packaging.version import Version
 
 
 REQUIREMENTS_PATH = Path(__file__).resolve().parents[1] / "requirements.txt"
@@ -23,3 +24,37 @@ def test_flask_dependency_excludes_the_audited_affected_version() -> None:
     assert not flask.contains("3.0.3")
     assert not flask.contains("3.1.2")
     assert flask.contains("3.1.3")
+
+
+def test_sqlcipher_uses_reviewed_windows_python_311_wheel() -> None:
+    binary = _requirement_for("sqlcipher3-binary")
+    wheel = _requirement_for("sqlcipher3-wheels")
+    windows_python_311 = {"sys_platform": "win32", "python_version": "3.11"}
+    linux_python_311 = {"sys_platform": "linux", "python_version": "3.11"}
+    requirements = REQUIREMENTS_PATH.read_text(encoding="utf-8")
+
+    assert binary.marker is not None
+    assert not binary.marker.evaluate(windows_python_311)
+    assert binary.marker.evaluate(linux_python_311)
+    assert str(wheel.specifier) == "==0.5.7"
+    assert wheel.marker is not None
+    assert wheel.marker.evaluate(windows_python_311)
+    assert not wheel.marker.evaluate(linux_python_311)
+    assert "0b4eebca17f96ec1e59bd0e749a84fd1f3f2aa3e48cb22bef6382bda4bab9281" in requirements
+
+
+def test_quantum_venv_tooling_excludes_audited_affected_versions() -> None:
+    vulnerable_to_fixed = {
+        "pip": ("23.1.2", "26.1.2"),
+        "pytest": ("8.4.2", "9.0.3"),
+        "setuptools": ("65.5.0", "84.1.0"),
+    }
+
+    for package, (vulnerable, fixed) in vulnerable_to_fixed.items():
+        specifier = _requirement_for(package).specifier
+        assert not specifier.contains(Version(vulnerable)), (
+            f"{package} requirement still allows vulnerable {vulnerable}"
+        )
+        assert specifier.contains(Version(fixed)), (
+            f"{package} requirement excludes fixed {fixed}"
+        )

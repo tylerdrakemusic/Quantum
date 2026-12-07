@@ -18,7 +18,10 @@ qiskit-nature>=0.7
 openfermion>=1.7
 
 # Encrypted database
-sqlcipher3-binary
+# Windows CPython 3.11 wheel; beta fork built against SQLCipher 4.
+# SHA256 sqlcipher3_wheels-0.5.7-cp311-cp311-win_amd64.whl: 0b4eebca17f96ec1e59bd0e749a84fd1f3f2aa3e48cb22bef6382bda4bab9281
+sqlcipher3-binary; sys_platform != 'win32' or python_version != '3.11'
+sqlcipher3-wheels==0.5.7; sys_platform == 'win32' and python_version == '3.11'
 python-dotenv
 
 # Numerics
@@ -30,7 +33,10 @@ scikit-learn
 midiutil
 pytest-xdist>=3.6,<4.0
 # BDD test tooling
-# pytest-bdd 7.x uses fixture internals removed in pytest 9.
-pytest>=8.4,<9
+# pytest-bdd 7.x uses fixture-manager internals removed in pytest 9.1.
+pytest>=9.0.3,<9.1
 pytest-bdd>=7.3,<8.0
 PyYAML>=6.0,<7.0
+# Security floors from the Quantum repo-local venv audit (2026-12-07).
+pip>=26.1.2,<27
+setuptools>=84.1.0,<85
