@@ -70,3 +70,21 @@ def test_quantum_venv_tooling_excludes_audited_affected_versions() -> None:
         assert specifier.contains(Version(fixed)), (
             f"{package} requirement excludes fixed {fixed}"
         )
+
+
+
+
+def test_quantum_build_isolation_uses_the_audited_setuptools_floor() -> None:
+    build_system = tomllib.loads(PYPROJECT_PATH.read_text(encoding="utf-8"))["build-system"]
+    setuptools = next(
+        Requirement(requirement)
+        for requirement in build_system["requires"]
+        if Requirement(requirement).name.lower() == "setuptools"
+    )
+
+    assert not setuptools.specifier.contains(Version("84.0.0")), (
+        "pyproject.toml build isolation permits setuptools below the audited floor"
+    )
+    assert setuptools.specifier.contains(Version("84.1.0")), (
+        "pyproject.toml build isolation excludes the audited fixed version"
+    )
