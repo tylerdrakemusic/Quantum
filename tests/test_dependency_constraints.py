@@ -1,3 +1,4 @@
+import tomllib
 from pathlib import Path
 
 from packaging.requirements import Requirement
@@ -5,6 +6,7 @@ from packaging.version import Version
 
 
 REQUIREMENTS_PATH = Path(__file__).resolve().parents[1] / "requirements.txt"
+PYPROJECT_PATH = REQUIREMENTS_PATH.with_name("pyproject.toml")
 
 
 def _requirement_for(package_name: str) -> Requirement:
@@ -20,10 +22,20 @@ def _requirement_for(package_name: str) -> Requirement:
 
 def test_flask_dependency_excludes_the_audited_affected_version() -> None:
     flask = _requirement_for("Flask").specifier
+    pyproject = tomllib.loads(PYPROJECT_PATH.read_text(encoding="utf-8"))
+    package_flask = next(
+        Requirement(requirement)
+        for requirement in pyproject["project"]["dependencies"]
+        if Requirement(requirement).name.lower() == "flask"
+    ).specifier
 
-    assert not flask.contains("3.0.3")
-    assert not flask.contains("3.1.2")
-    assert flask.contains("3.1.3")
+    for manifest, specifier in (
+        ("requirements.txt", flask),
+        ("pyproject.toml", package_flask),
+    ):
+        assert not specifier.contains("3.0.3"), f"{manifest} allows vulnerable Flask 3.0.3"
+        assert not specifier.contains("3.1.2"), f"{manifest} allows vulnerable Flask 3.1.2"
+        assert specifier.contains("3.1.3"), f"{manifest} excludes fixed Flask 3.1.3"
 
 
 def test_sqlcipher_uses_reviewed_windows_python_311_wheel() -> None:
